@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>北京科技成果路演日历</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">WEEKLY ROADSHOW RADAR</p>
+        <h1>北京科技成果路演日历</h1>
+      </div>
+      <div class="status" id="lastUpdated">正在读取数据…</div>
+    </header>
+
+    <section class="toolbar" aria-label="筛选条件">
+      <label>活动时间<input id="dateFrom" type="date" /></label>
+      <span class="arrow">至</span>
+      <label class="date-to"><input id="dateTo" type="date" /></label>
+      <label>项目方向<select id="direction"><option value="">全部方向</option></select></label>
+      <label>来源高校/院所<select id="institution"><option value="">全部机构</option></select></label>
+      <label>地区<select id="region"><option value="">全部地区</option><option value="北京">北京</option></select></label>
+      <label class="search">项目方向 / 关键词<div class="search-box"><input id="keyword" placeholder="如：新能源、人工智能、项目名称…" /><button id="searchButton" type="button" aria-label="搜索">🔍</button></div></label>
+      <button id="reset" class="ghost">重置</button>
+    </section>
+
+    <section class="summary"><strong id="resultCount">0</strong><span>场活动</span><span class="divider"></span><span id="sourceCount">0</span><span>个来源</span></section>
+    <section id="cards" class="cards" aria-live="polite"></section>
+
+    <section class="manual">
+      <div><p class="eyebrow">MANUAL SUPPLEMENT</p><h2>补充无法自动获取的内容</h2><p>公众号权限受限时，可把文章链接和活动信息直接录入本机。发布到 GitHub 后，管理员可把录入内容合并进 <code>data/events.json</code>。</p></div>
+      <form id="manualForm">
+        <input name="title" required placeholder="活动或项目名称" />
+        <div class="form-row"><input name="date" required type="date" /><input name="institution" required placeholder="来源高校/院所" /></div>
+        <div class="form-row"><input name="direction" required placeholder="项目方向" /><input name="source" required placeholder="信息来源" /></div>
+        <input name="url" type="url" placeholder="原文链接（可选）" />
+        <button type="submit">加入活动列表</button>
+      </form>
+    </section>
+    <footer>数据来自公开页面与人工补充。打开原文前请以主办方最终通知为准。</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

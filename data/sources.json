@@ -1,0 +1,18 @@
+[
+  {"name":"东华大学科研院","url":"https://research.dhu.edu.cn/2026/0227/c19288a371772/page.htm","type":"公开网页","enabled":true},
+  {"name":"陕西师范大学科研处","url":"https://kjc.snnu.edu.cn/info/1076/20093.htm","type":"公开网页","enabled":true},
+  {"name":"未来路演厅（公众号）","url":"","type":"微信公众号","enabled":false,"note":"需要公众号授权或人工录入文章链接"}
+  ,{"name":"北京中科资源","url":"https://www.zkzy.com.cn/","type":"官网活动页","region":"北京","enabled":true},
+  {"name":"中关村协同创新平台","url":"https://www.xxgcgzh.com/Activity/86.html","type":"公开活动页","region":"北京","enabled":true},
+  {"name":"中科智汇工场","url":"https://www.casgenfire.com/application/article?id=1109","type":"公开活动页","region":"北京","enabled":true},
+  {"name":"中关村国际技术交易中心（官方报道）","url":"https://www.ncsti.gov.cn/kcfw/hd/202607/t20260729_252097.html","type":"官方报道","region":"北京","enabled":true}
+  ,{"name":"首都之窗 / 北京市政府","url":"https://www.beijing.gov.cn/ywdt/gzdt/202612/t20261201_4961375.html","type":"政府公开报道","region":"北京","enabled":true},
+  {"name":"北京市科委中关村管委会","url":"https://kw.beijing.gov.cn/xwdt/bmdt/202612/t20261216_4996177.html","type":"政府公开报道","region":"北京","enabled":true},
+  {"name":"创新创业中关村","url":"https://www.ncsti.gov.cn/kjdt/xwjj/202612/t20261221_270380.html","type":"官方公开报道","region":"北京","enabled":true}
+  ,{"name":"未来路演厅","url":"","type":"微信公众号","region":"北京","enabled":false,"note":"待公众号授权或人工补充文章链接"},
+  {"name":"弘吾创投","url":"","type":"微信公众号/投资机构","region":"北京","enabled":false,"note":"待确认官方主页或公众号文章入口"},
+  {"name":"普天电子城孵化器","url":"https://map.beijing.gov.cn/place?categoryId=xxwxqycycxsfjd&placeId=67933a76f13ce42f54ec3027","type":"机构公开信息","region":"北京","enabled":true},
+  {"name":"深交所科融通 V-Next","url":"https://www.szse.cn/ydyl/aboutus/platform/index.html","type":"官方平台","region":"全国/北京优先","enabled":true},
+  {"name":"创投中国","url":"","type":"微信公众号/媒体","region":"北京","enabled":false,"note":"待确认官方主页或公众号文章入口"},
+  {"name":"一月一链","url":"https://www.idimc.com/newsInfo_290787cc8bce4e15839d199e74469247.html","type":"公开活动报道","region":"北京","enabled":true}
+]
