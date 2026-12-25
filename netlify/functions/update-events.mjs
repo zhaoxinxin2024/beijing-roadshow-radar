@@ -47,4 +47,4 @@ export default async () => {
   return Response.json({ ok: true, checked: sources.length, added: additions.length, total: merged.length });
 };
 
-export const config = { schedule: "0 1 * * 3,5" };
+export const config = { schedule: "0 4,9 * * *" };
