@@ -1,4 +1,3 @@
-
 import { getStore } from "@netlify/blobs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -14,7 +13,7 @@ const CONCURRENCY = 4;
 const MAX_ARTICLES = 8;
 
 const EVENT_WORDS =
-  /路演|项目推介|成果推介|项目对接|成果对接|成果转化对接|技术交易会|投融资对接|项目征集/;
+  /路演|项目推介|成果推介|项目对接|成果对接|成果转化对接|技术交易会|投融资对接|项目征集|成果征集|需求征集|征集通知|机构介绍|机构简介|关于我们|公司简介|企业介绍|企业风采|企业宣传|成果展示|技术需求|融资需求/;
 
 const NOTICE_WORDS =
   /活动预告|活动通知|邀请函|报名|即将举办|拟举办|将于|诚邀/;
@@ -283,21 +282,35 @@ function parseEvent(html, url, source, hint = "") {
     heading || hint || pageTitle || ""
   );
 
-  if (!title || !EVENT_WORDS.test(title)) {
-    return null;
+  if (!title || !EVENT_WORDS.test(title)) return null;
+  const body = clean(html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1] || html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] || html);
+  const eventDate = extractEventDate(body);
+  const report = /圆满举办|成功举办|顺利举行|活动回顾|圆满落幕|活动总结|活动纪实|接连开展|给出北京解法|举办情况|精彩回顾/;
+  const notice = /活动预告|活动通知|邀请函|报名通知|即将举办|拟举办|诚邀|征集/;
+  if (report.test(title) && !notice.test(title)) return null;
+  let type = "路演活动";
+  if (/征集|招募/.test(title)) type = "项目征集";
+  else if (/机构介绍|机构简介|关于我们/.test(title)) type = "机构介绍";
+  else if (/公司简介|企业介绍|企业风采|企业宣传/.test(title)) type = "企业宣传";
+  else if (/成果推介|成果展示|项目推介/.test(title) && !/路演|专场|活动|大会|会议/.test(title)) type = "成果推介";
+  else if (/投融资对接|技术需求|融资需求/.test(title) && !/路演|专场|活动|大会|会议/.test(title)) type = "投融资对接";
+  let date = "";
+  if (type === "路演活动") {
+    if (!eventDate || eventDate < todayBeijing()) return null;
+    if (!NOTICE_WORDS.test(title + " " + body)) return null;
+    date = eventDate;
+  } else if (type === "项目征集" || type === "投融资对接") {
+    const deadline = body.match(/(?:报名截止(?:时间|日期)?|征集截止(?:时间|日期)?|截止日期|截止时间|截至)\s*[:：]?\s*(20\d{2}\s*[年./-]\s*\d{1,2}\s*[月./-]\s*\d{1,2}\s*日?)/);
+    date = normalizeDate(deadline?.[1]);
+    if (date && date < todayBeijing()) return null;
   }
-
-  if (
-    !NOTICE_WORDS.test(text) &&
-    !REPORT_WORDS.test(text)
-  ) return null;
-
-  const date = extractEventDate(text);
-
-  if (!date) return null;
+  const published = body.match(/(?:发布时间|发布日期)\s*[:：]?\s*(20\d{2}\s*[年./-]\s*\d{1,2}\s*[月./-]\s*\d{1,2}\s*日?)/);
+  const publishedAt = normalizeDate(published?.[1]);
 
   return {
     date,
+    type,
+    publishedAt,
     title,
     direction: classify(title + " " + text),
     institution: source.name,
@@ -502,7 +515,8 @@ export default async () => {
   // 保留已有记录，仅标准化可识别的日期
   const merged = oldEvents.map(event => ({
     ...event,
-    date: normalizeDate(event.date) || event.date
+    date: normalizeDate(event.date) || event.date,
+    type: event.type || "路演活动"
   }));
 
   let added = 0;
