@@ -611,3 +611,29 @@ setInterval(() => {
     }
   }
 }, 60000);
+
+// 网页每5分钟自动读取最新活动数据
+let autoRefreshing = false;
+
+async function refreshEventsAutomatically() {
+  if (document.hidden || autoRefreshing) return;
+
+  autoRefreshing = true;
+
+  try {
+    await loadEvents();
+  } catch (error) {
+    console.warn('自动刷新失败，下次继续尝试', error);
+  } finally {
+    autoRefreshing = false;
+  }
+}
+
+setInterval(refreshEventsAutomatically, 300000);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    refreshEventsAutomatically();
+  }
+});
+
