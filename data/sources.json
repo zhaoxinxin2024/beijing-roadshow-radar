@@ -47,7 +47,9 @@
   {
     "name": "中科智汇工场",
     "url": "https://www.casgenfire.com/application/article?id=1109",
-    "listUrls": [],
+   "listUrls": [
+  "https://www.casgenfire.com/application/annunciates"
+],
     "type": "公开活动页",
     "region": "北京",
     "enabled": true
