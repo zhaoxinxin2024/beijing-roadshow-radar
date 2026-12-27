@@ -297,14 +297,12 @@ function discoverLinks(html, baseURL) {
   for (const match of html.matchAll(regex)) {
     const title = clean(match[2]);
 
-    if (
-      !title ||
-      !EVENT_WORDS.test(title) ||
-      title.length > 180
-    ) {
-      continue;
-    }
-
+   if (
+  !title ||
+  title.length > 180
+) {
+  continue;
+}
     const url = normalizeURL(
       match[1],
       baseURL
@@ -362,7 +360,7 @@ function parseEvent(html, url, source, hint = "") {
 
   const body = clean(articleHTML);
 
-  if (body.length < 80) {
+  if (body.length < 20) {
     return null;
   }
 
@@ -384,27 +382,16 @@ function parseEvent(html, url, source, hint = "") {
 
   let date = "";
 
-  if (type === "路演活动") {
-    date = extractEventDate(body);
-
-    // 只录入日期明确且尚未举办的路演
-    if (
-      !date ||
-      date < todayBeijing() ||
-      !NOTICE_WORDS.test(title + " " + body)
-    ) {
-      return null;
-    }
-  } else if (
-    type === "项目征集" ||
-    type === "投融资对接"
-  ) {
-    date = extractDeadline(body);
-
-    if (date && date < todayBeijing()) {
-      return null;
-    }
-  }
+if (type === "路演活动") {
+  // 历史活动和无明确日期的活动也允许收录
+  date = extractEventDate(body);
+} else if (
+  type === "项目征集" ||
+  type === "投融资对接"
+) {
+  // 截止日期已过或未注明截止日期，也允许收录
+  date = extractDeadline(body);
+}
 
   const published = body.match(
     /(?:发布时间|发布日期|发布于)\s*[:：]?\s*(20\d{2}\s*[年./-]\s*\d{1,2}\s*[月./-]\s*\d{1,2}\s*日?)/
@@ -558,13 +545,20 @@ async function scanSource(source, oldEvents) {
 
   status.discovered = links.size;
 
-  const articles = [...links.values()]
-    .filter(link =>
-      !oldEvents.some(
-        e => normalizeURL(e.url) === link.url
-      )
+ const articles = [...links.values()]
+  .filter(link =>
+    !oldEvents.some(
+      e => normalizeURL(e.url) === link.url
     )
-    .slice(0, MAX_ARTICLES_PER_SOURCE);
+  )
+  .sort((a, b) => {
+    const score = link =>
+      (EVENT_WORDS.test(link.title) ? 10 : 0) +
+      (looksLikeArticleURL(link.url) ? 5 : 0);
+
+    return score(b) - score(a);
+  })
+  .slice(0, MAX_ARTICLES_PER_SOURCE);
 
   const results = await mapLimit(
     articles,
