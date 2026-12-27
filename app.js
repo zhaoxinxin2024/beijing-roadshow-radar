@@ -274,66 +274,134 @@ function readManual() {
   }
 }
 
+
 // 读取后台或备用数据
 async function fetchEvents(url) {
-  const response = await fetch(url, {
-    cache: 'no-store'
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-
-  const data = await response.json();
-
-  if (!Array.isArray(data)) {
-    throw new Error('数据格式异常');
-  }
-
-  const cleaned = cleanEvents(data);
-
-  if (data.length && !cleaned.length) {
-    throw new Error('没有有效记录');
-  }
-
-  return cleaned;
-}
-
-// 加载全部活动
-async function loadEvents() {
-  let records;
-  let backup = false;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
-    records = await fetchEvents(
-      '/.netlify/functions/events'
-    );
-  } catch (error) {
-    console.warn('后台读取失败，使用备用数据', error);
+    const response = await fetch(url, {
+      cache: 'no-store',
+      signal: controller.signal
+    });
 
-    records = await fetchEvents('data/events.json');
-    backup = true;
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const records = Array.isArray(data) ? data : data?.events;
+
+    if (!Array.isArray(records)) {
+      throw new Error('数据格式异常');
+    }
+
+    const cleaned = cleanEvents(records);
+
+    if (records.length && !cleaned.length) {
+      throw new Error('没有有效记录');
+    }
+
+    return {
+      records: cleaned,
+      meta: Array.isArray(data) ? null : data.meta || null
+    };
+  } finally {
+    clearTimeout(timeout);
   }
+}
+
+// 格式化真实后台时间（北京时间）
+function formatBJTime(value) {
+  if (!value) return '暂无记录';
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '暂无记录';
+
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  }).format(date);
+}
+
+// 避免重复请求，并保留上次成功读取的数据
+let eventSnapshot = null;
+let eventsInFlight = null;
+
+async function loadEvents() {
+  if (eventsInFlight) return eventsInFlight;
+
+  eventsInFlight = loadEventsOnce();
+
+  try {
+    await eventsInFlight;
+  } finally {
+    eventsInFlight = null;
+  }
+}
+
+// 加载并更新活动
+async function loadEventsOnce() {
+  let snapshot;
+  let warning = '';
+
+  try {
+    const fresh = await fetchEvents(
+      '/.netlify/functions/events?meta=1'
+    );
+
+    if (fresh.meta?.dataSource === 'backup' &&
+        eventSnapshot && !eventSnapshot.backup) {
+      snapshot = eventSnapshot;
+      warning = '后台暂不可用，保留上次数据';
+    } else {
+      snapshot = {
+        ...fresh,
+        backup: fresh.meta?.dataSource === 'backup'
+      };
+    }
+  } catch (error) {
+    console.warn('后台读取失败', error);
+
+    if (eventSnapshot) {
+      snapshot = eventSnapshot;
+      warning = '读取失败，保留上次数据';
+    } else {
+      const backup = await fetchEvents('data/events.json');
+      snapshot = { ...backup, backup: true };
+    }
+  }
+
+  eventSnapshot = snapshot;
 
   const unique = new Map();
 
   [
-    ...records,
+    ...snapshot.records,
     ...cleanEvents(readManual())
   ].forEach(e => {
-    const key =
-      `${e.date}|${e.title}|${e.institution}`;
-
+    const key = `${e.date}|${e.title}|${e.institution}`;
     unique.set(key, e);
   });
 
   state.events = [...unique.values()];
-
   populateFilters();
 
-  $('lastUpdated').textContent = backup
+  const runInfo = snapshot.backup
     ? '当前展示备用数据'
-    : `数据读取于 ${todayBJ()}`;
+    : `后台最近运行：${formatBJTime(snapshot.meta?.lastRunAt)}`;
+
+  $('lastUpdated').textContent =
+    [warning, runInfo,
+      `本页检查：${formatBJTime(new Date())}（北京时间）`
+    ].filter(Boolean).join(' · ');
 
   if (state.period !== 'custom') {
     applyPeriod(state.period, false);
@@ -341,6 +409,8 @@ async function loadEvents() {
 
   render();
 }
+
+
 
 // 拆分项目方向及机构
 function splitValues(value) {
